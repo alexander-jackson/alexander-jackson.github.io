@@ -1,7 +1,7 @@
 ---
 title: "Consistent vs inconsistent feature flags"
 date: 2026-12-20T12:12:40Z
-draft: true
+draft: false
 showtoc: true
 ---
 
