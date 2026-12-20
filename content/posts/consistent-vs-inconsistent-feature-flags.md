@@ -5,21 +5,21 @@ draft: true
 showtoc: true
 ---
 
-As software engineers, we often reduce the risk of features that we are rolling
-out by doing so incrementally.
+As software engineers, we often reduce the risk of a new feature by rolling it
+out incrementally.
 
 Imagine you're working on a new payment flow that routes to a different backend
 provider. Payments and transactions are a very critical feature for any
 business, and you probably don't want to roll this out to all customers at the
-same time unless you have very little traffic.
+same time unless you have very few of them.
 
 As such, you might end up doing something like this:
 
 ```rust
 let percentage: u32 = configuration.new_payment_provider_percentage;
-let roll: u32 = rand::random_range(0..=100);
+let roll: u32 = rand::random_range(0..100);
 
-if percentage <= roll {
+if roll < percentage {
     // use the new provider
 } else {
     // use the old provider
@@ -50,18 +50,45 @@ Instead, we could seed the random number generator with information about the
 customer:
 
 ```rust
-let percentage: u32 = configuration.new_payment_provider_percentage;
+let percentage: u32 = configuration.new_savings_account_percentage;
 let customer_uid = Uuid::from_str("09919668-68ee-4444-867a-7e7663c2dbaa")?;
 
-// seed with the top 64 bits
-let top_half = customer_uid.as_u64_pair().0;
-let mut rng = SmallRng::seed_from_u64(top_half);
-let roll: u32 = rng.random_range(0..=100);
+// seed with the hash of the identifier
+let hash = seahash::hash(customer_uid.as_bytes());
+let mut rng = SmallRng::seed_from_u64(hash);
+let roll: u32 = rng.random_range(0..100);
 
 // as before
 ```
 
 This ensures that a customer always sees consistent behaviour whenever the flag
 is evaluated. Instead of it being a dice roll for whether the feature is enabled
-or not, we essentially roll a dice at the start and then always provide the same
+or not, we essentially roll a die at the start and then always provide the same
 answer for the same customer.
+
+However, this does introduce another problem. If we use the same code in another
+place, we'll compute the same value for the same customer when evaluating access
+to another feature. This means that a customer who gets access to a new savings
+account first might also get access to credit cards.
+
+While this sounds great for the customer, it leaves them as a constant guinea
+pig and means we always expose features to the same customers at the same
+intervals. It doesn't allow us to test on a randomised population each time.
+
+To resolve this, we can include the name of the feature flag in the hash:
+
+```rust
+let hash = {
+    let mut hasher = SeaHasher::new();
+
+    hasher.write(b"savings account");
+    hasher.write(customer_uid.as_bytes());
+
+    hasher.finish()
+};
+
+// as before
+```
+
+This means that for a different feature, we'll target different subsets of the
+customer base for the same percentages.
