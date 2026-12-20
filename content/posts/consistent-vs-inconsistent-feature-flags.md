@@ -8,7 +8,7 @@ showtoc: true
 As software engineers, we often reduce the risk of a new feature by rolling it
 out incrementally.
 
-# Inconsistent flags
+## Inconsistent flags
 
 Imagine you're working on a new payment flow that routes to a different backend
 provider. Payments and transactions are a very critical feature for any
@@ -36,7 +36,7 @@ there aren't, you can incrementally increase the percentage to roll it out to
 more of them.
 
 The code above represents an inconsistent feature flag. One customer might make
-2 payments successively, and the first may go through the new flow and the
+two payments successively, and the first may go through the new flow and the
 second through the old flow.
 
 For payments, this probably makes sense. If the customer has an issue with the
@@ -44,7 +44,7 @@ new provider for some reason, it's likely that they can retry and it will go
 through the old provider. They're not stuck because they happen to be in the 1%
 of the customer base that the feature has rolled out to.
 
-# Consistent flags
+## Consistent flags
 
 For other features, like new products, you might want to use consistent feature
 flagging instead. If the company is releasing a savings account, it would be a
@@ -83,7 +83,7 @@ bugs. It leaves them as a constant guinea pig and means the same customers are
 always in the first 1%. It doesn't allow us to test on a randomised population
 each time.
 
-# Feature dependent flags
+## Different customers for each feature
 
 To resolve this, we can include the name of the feature flag in the hash:
 
@@ -103,7 +103,7 @@ let hash = {
 This means that for a different feature, we'll target different subsets of the
 customer base for the same percentages.
 
-# Conclusion
+## Conclusion
 
 Which approach you choose comes down to one question: if something goes wrong,
 can the customer simply try again and get a different outcome?
