@@ -8,6 +8,8 @@ showtoc: true
 As software engineers, we often reduce the risk of a new feature by rolling it
 out incrementally.
 
+# Inconsistent flags
+
 Imagine you're working on a new payment flow that routes to a different backend
 provider. Payments and transactions are a very critical feature for any
 business, and you probably don't want to roll this out to all customers at the
@@ -17,8 +19,8 @@ As such, you might end up doing something like this:
 
 ```rust
 let percentage: u32 = configuration.new_payment_provider_percentage;
-let roll: u32 = rand::random_range(0..100)
-let enabled: boolean = roll < percentage;
+let roll: u32 = rand::random_range(0..100);
+let enabled: bool = roll < percentage;
 
 if enabled {
     // use the new provider
@@ -42,9 +44,11 @@ new provider for some reason, it's likely that they can retry and it will go
 through the old provider. They're not stuck because they happen to be in the 1%
 of the customer base that the feature has rolled out to.
 
+# Consistent flags
+
 For other features, like new products, you might want to use consistent feature
-flagging here instead. If the company is releasing a savings account, it would
-be a poor experience to have it offered to you on one screen but then be told it
+flagging instead. If the company is releasing a savings account, it would be a
+poor experience to have it offered to you on one screen but then be told it
 doesn't exist on another screen.
 
 Instead, we can use a hash to get a consistent, random value for the customer:
@@ -55,7 +59,7 @@ let customer_uid = Uuid::from_str("09919668-68ee-4444-867a-7e7663c2dbaa")?;
 
 // use the hash of the `customer_uid` to determine feature state
 let hash = seahash::hash(customer_uid.as_bytes());
-let roll: u32 = hash % 100;
+let roll: u32 = (hash % 100) as u32;
 
 // as before
 ```
@@ -79,6 +83,8 @@ bugs. It leaves them as a constant guinea pig and means the same customers are
 always in the first 1%. It doesn't allow us to test on a randomised population
 each time.
 
+# Feature dependent flags
+
 To resolve this, we can include the name of the feature flag in the hash:
 
 ```rust
@@ -97,14 +103,16 @@ let hash = {
 This means that for a different feature, we'll target different subsets of the
 customer base for the same percentages.
 
+# Conclusion
+
 Which approach you choose comes down to one question: if something goes wrong,
 can the customer simply try again and get a different outcome?
 
 For something like a payment process, an inconsistent flag is often what you
 want. Failures on the new provider can be followed by a retry on the old one, so
 the customers in the rollout aren't stuck. The cost is that behaviour is harder
-to reason about due to the randomness, so it's recommended to record the path
-each payment takes for debugging.
+to reason about due to the randomness, so record the path each payment takes for
+debugging.
 
 For anything the customer experiences as a coherent whole, like a new product or
 a redesigned screen, consistent flags are a better approach. Debugging can still
@@ -114,3 +122,6 @@ is enabled or not for a given customer.
 The trade-off is that consistency also applies to bugs. Customers who are in the
 rollout and hit a problem stay in the rollout, so you need a way to turn the
 flag off quickly or exclude specific customers.
+
+Pick based on whether a retry can save the customer, and when in doubt make it
+easy to turn off.
